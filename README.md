@@ -29,13 +29,17 @@ To create a safe, anonymous, and healing digital platform for women and girls wh
 ## ✨ Features
 
 ### 1. 🏠 Home Page — *The Sanctuary Entrance*
-- Soft animated visuals with floating icons symbolizing rebirth, flow, and hope
+- Soft animated visuals with floating petals symbolizing rebirth, flow, and hope
 - **User Signup** with auto-generated anonymous IDs (no real name required)
 - **User Login** with anonymous ID for returning sisters
-- AI-simulated identity verification to ensure a safe female-only space
 - Community safety pledge before entry
 - Optional emotional background selection (Seeking Support, To Heal, Connection, To Share)
 - Randomized positive affirmations that change on every refresh
+- **3-Tier Gender Verification System:**
+  - **Tier 1 — Identity Checkbox:** Users must confirm they identify as female and accept the safety pledge
+  - **Tier 2 — Knowledge-Based Questions:** 5 randomized questions drawn from a pool of 20 (covering feminine health, hygiene, anatomy). Questions and options are shuffled per session to prevent memorization. Users must score at least 3/5 to proceed. Failed attempts re-shuffle entirely new questions
+  - **Tier 3 — Voice Verification:** Users read a randomly selected empowerment passage aloud. The recording is analyzed using **Web Audio API pitch detection** (autocorrelation algorithm) to verify a female voice frequency range (>155 Hz). Passages rotate to prevent pre-recording forgery
+- Step-by-step progress bar with labeled stages (Identity → Questions → Voice → Welcome)
 
 ### 2. 📖 Anonymous Story Sharing
 - Welcoming page with warm, supportive visuals
@@ -205,9 +209,11 @@ npx expo start
 | Feature | Implementation |
 |---------|---------------|
 | **Anonymous Identity** | Auto-generated IDs like *BraveRose42*, *HealingMoon7831* — no real names |
-| **Gender Verification** | AI-simulated identity check before entry |
+| **3-Tier Gender Verification** | Tier 1: Identity checkbox → Tier 2: Knowledge questions (5 from pool of 20, shuffled, 60% pass rate) → Tier 3: Voice pitch analysis via Web Audio API |
+| **Anti-Forgery Measures** | Questions and answer options are shuffled per session; voice passages rotate randomly; failed attempts regenerate entirely new question sets |
+| **Voice Pitch Detection** | Autocorrelation algorithm analyzes recorded audio; female voice range (>155 Hz) must be detected to pass |
 | **Content Moderation** | Automated keyword filtering for hate speech and harmful content |
-| **Voice Masking** | Voice recordings are anonymized to preserve identity |
+| **Voice Masking** | Voice recordings in stories are anonymized to preserve identity |
 | **No Auto-Location** | Users manually choose their region for emergency services |
 | **Local-First Muting** | Muted user lists are stored locally; muted users are never notified |
 | **No Personal Data** | No photos, real names, or identifiable information required |
