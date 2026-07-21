@@ -1,17 +1,31 @@
 import React from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors } from '../theme/colors';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 
 export default function SettingsScreen({ navigation }) {
-  const { mutedUsers, setMutedUsers } = useApp();
+  const { mutedUsers, setMutedUsers, resetLocalDemoData } = useApp();
 
   const unmuteUser = (userId) => {
     setMutedUsers(mutedUsers.filter(id => id !== userId));
+  };
+
+  const handleLogout = async () => {
+    try {
+      await AsyncStorage.removeItem('@silenced_voices_nav_state_v2');
+      await resetLocalDemoData();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    } catch (e) {
+      // Handle error
+    }
   };
 
   return (
@@ -53,6 +67,18 @@ export default function SettingsScreen({ navigation }) {
             ))
           )}
         </View>
+
+        {/* Exit / Session reset */}
+        <View style={[styles.section, { marginTop: 20 }]}>
+          <Text style={styles.sectionTitle}>Session & Exit</Text>
+          <Text style={styles.sectionDesc}>
+            Your navigation progress and anonymous session are saved automatically across browser refreshes. Tap below if you wish to exit your session.
+          </Text>
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <Ionicons name="log-out-outline" size={20} color={colors.white} />
+            <Text style={styles.logoutBtnText}>Exit Session & Return to Entrance</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -92,4 +118,9 @@ const styles = StyleSheet.create({
   userIdText: { marginLeft: 10, fontSize: 15, fontWeight: '500', color: colors.textPrimary },
   unmuteBtn: { backgroundColor: '#F3E5F5', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
   unmuteBtnText: { color: colors.primary, fontSize: 12, fontWeight: '600' },
+  logoutBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.error, paddingVertical: 12, borderRadius: 20, marginTop: 16
+  },
+  logoutBtnText: { color: colors.white, fontWeight: 'bold', marginLeft: 8, fontSize: 14 }
 });
