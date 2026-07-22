@@ -401,7 +401,7 @@ const TOOLS = Platform.OS === 'web' ? WEB_TOOLS : NATIVE_TOOLS;
 // ═══════════════════════════════════════════════════════════════
 const CanvasToolbar = ({
   color, setColor, strokeWidth, setStrokeWidth, tool, setTool,
-  canvasRef, isFullscreen, onToggleFullscreen, onDone
+  canvasRef, onDone
 }) => (
   <View style={tb.toolbar}>
     {/* Colors row */}
@@ -447,10 +447,6 @@ const CanvasToolbar = ({
         <Ionicons name="trash-outline" size={15} color="#fff" />
         <Text style={tb.chipText}>Clear</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={onToggleFullscreen} style={[tb.chip, { backgroundColor: '#5C35A0' }]}>
-        <Ionicons name={isFullscreen ? 'contract-outline' : 'expand-outline'} size={15} color="#fff" />
-        <Text style={tb.chipText}>{isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}</Text>
-      </TouchableOpacity>
       <TouchableOpacity onPress={onDone} style={[tb.chip, { backgroundColor: '#388E3C' }]}>
         <Ionicons name="checkmark-circle" size={16} color="#fff" />
         <Text style={tb.chipText}>Done ✓</Text>
@@ -484,7 +480,6 @@ const DedicatedDrawingWorkspace = ({ visible, onClose, onSaveDrawing, paths, set
   const [color, setColor] = useState('#000000');
   const [strokeWidth, setStrokeWidth] = useState(5);
   const [tool, setTool] = useState(Platform.OS === 'web' ? 'pen' : 'freehand');
-  const [isFullscreen, setIsFullscreen] = useState(true);
   const canvasRef = useRef(null);
 
   const handleDone = () => {
@@ -499,7 +494,7 @@ const DedicatedDrawingWorkspace = ({ visible, onClose, onSaveDrawing, paths, set
 
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <SafeAreaView style={[dw.workspace, isFullscreen && dw.fullscreenMode]}>
+      <SafeAreaView style={[dw.workspace, dw.fullscreenMode]}>
         {/* Workspace Top Bar */}
         <View style={dw.topBar}>
           <TouchableOpacity onPress={onClose} style={dw.backBtn}>
@@ -531,8 +526,6 @@ const DedicatedDrawingWorkspace = ({ visible, onClose, onSaveDrawing, paths, set
           strokeWidth={strokeWidth} setStrokeWidth={setStrokeWidth}
           tool={tool} setTool={setTool}
           canvasRef={canvasRef}
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
           onDone={handleDone}
         />
       </SafeAreaView>
@@ -559,7 +552,7 @@ const dw = StyleSheet.create({
 // ═══════════════════════════════════════════════════════════════
 //   STORY CREATION MODAL (Compact & Scroll-Free)
 // ═══════════════════════════════════════════════════════════════
-const StoryCreateModal = ({ visible, onClose, onPost, onOpenDrawing, attachedDrawing, attachedImage, onPickImage, onRemoveImage, onRemoveDrawing }) => {
+const StoryCreateModal = ({ visible, onClose, onPost, onOpenDrawing, attachedDrawing, attachedImages, onPickImage, onRemoveImage, onRemoveDrawing }) => {
   const [storyText, setStoryText] = useState('');
   const [selectedTag, setSelectedTag] = useState('Healing');
   const [triggerWarning, setTriggerWarning] = useState(false);
@@ -572,15 +565,16 @@ const StoryCreateModal = ({ visible, onClose, onPost, onOpenDrawing, attachedDra
   const handleClose = () => { resetForm(); onClose(); };
 
   const handlePost = () => {
-    if (!storyText.trim() && !attachedImage && !attachedDrawing) {
+    if (!storyText.trim() && attachedImages.length === 0 && !attachedDrawing) {
       Alert.alert('Nothing to share', 'Please write your story, attach an image, or create a drawing.');
       return;
     }
     // Story Posts are published freely without AI profanity filtering!
     onPost({
-      type: attachedImage ? 'image' : attachedDrawing ? 'drawing' : 'text',
+      type: (attachedImages.length > 0 && attachedDrawing) ? 'multi' : attachedImages.length > 1 ? 'multi' : attachedImages.length === 1 ? 'image' : attachedDrawing ? 'drawing' : 'text',
       content: storyText,
-      imageUri: attachedImage || null,
+      imageUris: attachedImages,
+      imageUri: attachedImages[0] || null,
       drawingData: attachedDrawing || null,
       drawingPaths: attachedDrawing?.paths || null,
       tag: selectedTag,
@@ -625,10 +619,10 @@ const StoryCreateModal = ({ visible, onClose, onPost, onOpenDrawing, attachedDra
 
               {/* Attachment Actions (Add Image & Draw Buttons) */}
               <View style={sm.attachRow}>
-                <TouchableOpacity style={[sm.attachBtn, attachedImage && sm.attachBtnActive]} onPress={onPickImage}>
-                  <Ionicons name="image-outline" size={20} color={attachedImage ? colors.primary : colors.textPrimary} />
-                  <Text style={[sm.attachBtnText, attachedImage && sm.attachBtnTextActive]}>
-                    {attachedImage ? 'Image Attached ✓' : 'Add Image'}
+                <TouchableOpacity style={[sm.attachBtn, attachedImages.length > 0 && sm.attachBtnActive]} onPress={onPickImage}>
+                  <Ionicons name="image-outline" size={20} color={attachedImages.length > 0 ? colors.primary : colors.textPrimary} />
+                  <Text style={[sm.attachBtnText, attachedImages.length > 0 && sm.attachBtnTextActive]}>
+                    {attachedImages.length > 0 ? `${attachedImages.length} Image(s) Attached` : 'Add Image'}
                   </Text>
                 </TouchableOpacity>
 
@@ -641,15 +635,15 @@ const StoryCreateModal = ({ visible, onClose, onPost, onOpenDrawing, attachedDra
               </View>
 
               {/* Attachment Previews */}
-              {attachedImage && (
-                <View style={sm.previewBadge}>
-                  <Image source={{ uri: attachedImage }} style={sm.badgeThumb} />
-                  <Text style={sm.badgeLabel}>Image attached</Text>
-                  <TouchableOpacity onPress={onRemoveImage} style={{ padding: 4 }}>
+              {attachedImages.map((uri, idx) => (
+                <View key={idx} style={sm.previewBadge}>
+                  <Image source={{ uri }} style={sm.badgeThumb} />
+                  <Text style={sm.badgeLabel}>Image {idx + 1} attached</Text>
+                  <TouchableOpacity onPress={() => onRemoveImage(idx)} style={{ padding: 4 }}>
                     <Ionicons name="close-circle" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
-              )}
+              ))}
 
               {attachedDrawing && (
                 <View style={sm.previewBadge}>
@@ -805,13 +799,192 @@ const pm = StyleSheet.create({
 });
 
 // ═══════════════════════════════════════════════════════════════
+//   COMMENTS BOTTOM SHEET MODAL
+// ═══════════════════════════════════════════════════════════════
+const CommentsModal = ({ visible, onClose, storyId, comments, onAddComment, commentText, setCommentText, user, onDeleteComment, reportComment, mutedUsers, setTargetMuteAuthor, setShowMuteModal }) => {
+  const visibleComments = comments.filter(c => !mutedUsers.includes(c.author));
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={cm.overlay}>
+        <TouchableOpacity style={cm.backdrop} activeOpacity={1} onPress={onClose} />
+        <View style={cm.sheet}>
+          {/* Header */}
+          <View style={cm.header}>
+            <View style={cm.notch} />
+            <View style={cm.headerContent}>
+              <Text style={cm.title}>Comments ({visibleComments.length})</Text>
+              <TouchableOpacity onPress={onClose} style={cm.closeBtn}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Comments List */}
+          <FlatList
+            data={visibleComments}
+            keyExtractor={item => item.id.toString()}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 16 }}
+            renderItem={({ item: c }) => {
+              const isMyComment = c.author === user?.id;
+              if (c.reportedByMe) {
+                return (
+                  <View style={cm.commentRow}>
+                    <Text style={[cm.commentBody, { color: '#AAA', fontStyle: 'italic' }]}>Comment hidden for review</Text>
+                  </View>
+                );
+              }
+              const avatarBg = ['#F48FB1','#CE93D8','#80DEEA','#A5D6A7','#FFE082','#FFAB91'][
+                (c.author?.charCodeAt(0) || 0) % 6
+              ];
+              return (
+                <View style={cm.commentRow}>
+                  <View style={[cm.avatar, { backgroundColor: avatarBg }]}>
+                    <Text style={cm.avatarText}>{(c.author || 'S')[0].toUpperCase()}</Text>
+                  </View>
+                  <View style={cm.commentContent}>
+                    <Text style={cm.commentAuthor}>{c.author}</Text>
+                    <Text style={cm.commentBody}>{c.text}</Text>
+                  </View>
+                  <View style={cm.actions}>
+                    {isMyComment ? (
+                      <TouchableOpacity onPress={() => onDeleteComment(storyId, c.id)} style={cm.actionBtn}>
+                        <Ionicons name="trash-outline" size={16} color={colors.error} />
+                      </TouchableOpacity>
+                    ) : (
+                      <>
+                        <TouchableOpacity onPress={() => { setTargetMuteAuthor(c.author); setShowMuteModal(true); }} style={cm.actionBtn}>
+                          <Ionicons name="volume-mute-outline" size={16} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => reportComment(storyId, c.id)} style={cm.actionBtn}>
+                          <Ionicons name="flag-outline" size={15} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                      </>
+                    )}
+                  </View>
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              <View style={cm.empty}>
+                <Ionicons name="chatbubbles-outline" size={48} color="#D0C0E0" />
+                <Text style={cm.emptyText}>No comments yet. Support your sister by commenting.</Text>
+              </View>
+            }
+          />
+
+          {/* Sticky Input */}
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 44 : 0}>
+            <View style={cm.inputRow}>
+              <TextInput
+                value={commentText}
+                onChangeText={setCommentText}
+                placeholder="Add a supportive comment..."
+                placeholderTextColor={colors.textSecondary}
+                style={cm.input}
+                maxLength={500}
+                multiline
+              />
+              <TouchableOpacity onPress={() => onAddComment(storyId)} style={cm.sendBtn} disabled={!commentText.trim()}>
+                <Text style={[cm.sendBtnText, !commentText.trim() && { opacity: 0.4 }]}>Post</Text>
+              </TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const cm = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
+  backdrop: { ...StyleSheet.absoluteFillObject },
+  sheet: { backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, height: '75%', overflow: 'hidden' },
+  header: { alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0EAF5', backgroundColor: '#FFF' },
+  notch: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#E0D0E8', marginTop: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', paddingHorizontal: 20, paddingVertical: 14 },
+  title: { fontSize: 16, fontWeight: '800', color: colors.textPrimary },
+  closeBtn: { padding: 4 },
+  commentRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  avatar: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+  avatarText: { fontSize: 12, fontWeight: '800', color: '#FFF' },
+  commentContent: { flex: 1, gap: 2 },
+  commentAuthor: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
+  commentBody: { fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  actions: { flexDirection: 'row', gap: 4 },
+  actionBtn: { padding: 6 },
+  empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, gap: 12 },
+  emptyText: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 40 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#F0EAF5', backgroundColor: '#FFF', gap: 10 },
+  input: { flex: 1, backgroundColor: '#F5F0F8', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, fontSize: 14, color: colors.textPrimary, maxHeight: 100 },
+  sendBtn: { paddingHorizontal: 12, paddingVertical: 8 },
+  sendBtnText: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+});
+
+// ═══════════════════════════════════════════════════════════════
+//   POST MEDIA CAROUSEL (Handles dynamic width & multiple images/drawings)
+// ═══════════════════════════════════════════════════════════════
+const PostCarousel = ({ imageUris, drawingData, drawingPaths }) => {
+  const [width, setWidth] = useState(0);
+  const mediaItems = [];
+  if (imageUris && imageUris.length > 0) {
+    imageUris.forEach(uri => mediaItems.push({ type: 'image', uri }));
+  }
+  if (drawingData || drawingPaths) {
+    mediaItems.push({ type: 'drawing', data: drawingData, paths: drawingPaths });
+  }
+
+  if (mediaItems.length === 0) return null;
+
+  return (
+    <View 
+      style={feed.fixedImageFrame} 
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 0) setWidth(w);
+      }}
+    >
+      {width > 0 && (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          style={{ width: '100%', height: '100%' }}
+        >
+          {mediaItems.map((media, index) => (
+            <View key={index} style={{ width: width, height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+              {media.type === 'image' ? (
+                <Image source={{ uri: media.uri }} style={feed.postImage} resizeMode="contain" />
+              ) : media.data?.dataUrl ? (
+                <Image source={{ uri: media.data.dataUrl }} style={feed.postImage} resizeMode="contain" />
+              ) : media.paths ? (
+                <Svg style={StyleSheet.absoluteFill}>
+                  {media.paths.map((p, i) => (
+                    <Path key={i} d={p.path} stroke={p.color} strokeWidth={p.strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  ))}
+                </Svg>
+              ) : null}
+            </View>
+          ))}
+        </ScrollView>
+      )}
+      {mediaItems.length > 1 && (
+        <View style={{ position: 'absolute', bottom: 10, right: 10, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
+          <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>Swipe to view ↔</Text>
+        </View>
+      )}
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
 //   MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════
 export default function StorySharingScreen({ navigation }) {
   const { stories, setStories, user, mutedUsers, setMutedUsers } = useApp();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDrawingWorkspace, setShowDrawingWorkspace] = useState(false);
-  const [attachedImage, setAttachedImage] = useState(null);
+  const [attachedImages, setAttachedImages] = useState([]);
   const [attachedDrawing, setAttachedDrawing] = useState(null);
   const [drawingPaths, setDrawingPaths] = useState([]);
 
@@ -869,7 +1042,7 @@ export default function StorySharingScreen({ navigation }) {
   const handlePickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
     if (!result.canceled) {
-      setAttachedImage(result.assets[0].uri);
+      setAttachedImages([...attachedImages, result.assets[0].uri]);
     }
   };
 
@@ -881,7 +1054,7 @@ export default function StorySharingScreen({ navigation }) {
       likes: 0, liked: false, comments: [],
       ...payload,
     }, ...stories]);
-    setAttachedImage(null);
+    setAttachedImages([]);
     setAttachedDrawing(null);
     setDrawingPaths([]);
   };
@@ -992,27 +1165,14 @@ export default function StorySharingScreen({ navigation }) {
           </View>
         ) : null}
 
-        {/* Image Content (Instagram-style fixed frame container) */}
-        {item.type === 'image' && item.imageUri && (
-          <View style={feed.fixedImageFrame}>
-            <Image source={{ uri: item.imageUri }} style={feed.postImage} resizeMode="contain" />
-          </View>
-        )}
-
-        {/* Drawing Content */}
-        {item.type === 'drawing' && (
-          <View style={feed.fixedImageFrame}>
-            {item.drawingData?.dataUrl ? (
-              <Image source={{ uri: item.drawingData.dataUrl }} style={feed.postImage} resizeMode="contain" />
-            ) : item.drawingPaths ? (
-              <Svg style={StyleSheet.absoluteFill}>
-                {item.drawingPaths.map((p, i) => (
-                  <Path key={i} d={p.path} stroke={p.color} strokeWidth={p.strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                ))}
-              </Svg>
-            ) : null}
-          </View>
-        )}
+        {/* Media Carousel (Images & Drawings) */}
+        {(item.imageUris || item.imageUri || item.drawingData || item.drawingPaths) ? (
+          <PostCarousel
+            imageUris={item.imageUris || (item.imageUri ? [item.imageUri] : [])}
+            drawingData={item.drawingData}
+            drawingPaths={item.drawingPaths}
+          />
+        ) : null}
 
         {/* Voice Content */}
         {item.type === 'voice' && (
@@ -1034,86 +1194,25 @@ export default function StorySharingScreen({ navigation }) {
           <TouchableOpacity onPress={() => toggleLike(item.id)} style={feed.actionBtn}>
             <Ionicons name={item.liked ? 'heart' : 'heart-outline'} size={26} color={item.liked ? '#E91E63' : colors.textPrimary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setCommentingOn(commentingOn === item.id ? null : item.id)} style={feed.actionBtn}>
+          <TouchableOpacity onPress={() => setCommentingOn(item.id)} style={feed.actionBtn}>
             <Ionicons name="chatbubble-outline" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
-          <View style={{ flex: 1 }} />
-          {visibleComments.length > 0 && (
-            <TouchableOpacity onPress={() => toggleComments(item.id)} style={feed.toggleCommentsBtn}>
-              <Text style={feed.toggleCommentsText}>{commentsHidden ? 'Show Comments' : 'Hide Comments'}</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
-        {/* Likes & Comments Body */}
+        {/* Likes & Comment Count Links (Completely Hidden Inline Comments) */}
         <View style={feed.cardBody}>
           {item.likes > 0 && (
             <Text style={feed.likeCount}>❤️ {item.likes} {item.likes === 1 ? 'sister' : 'sisters'} showed love</Text>
           )}
 
-          {/* Comments List */}
-          {!commentsHidden && visibleComments.length > 0 && (
-            <View style={{ marginTop: 8 }}>
-              {visibleComments.map(c => {
-                const isMyComment = c.author === user?.id;
-                if (c.reportedByMe) {
-                  return (
-                    <View key={c.id} style={feed.commentRow}>
-                      <Text style={[feed.commentBody, { color: '#AAA', fontStyle: 'italic' }]}>Comment hidden</Text>
-                    </View>
-                  );
-                }
-                return (
-                  <View key={c.id} style={feed.commentRow}>
-                    <Text style={feed.commentBody} numberOfLines={4}>
-                      <Text style={feed.commentAuthor}>{c.author} </Text>{c.text}
-                    </Text>
-                    <View style={{ flexDirection: 'row' }}>
-                      {isMyComment ? (
-                        <TouchableOpacity onPress={() => deleteComment(item.id, c.id)} style={feed.commentAction}>
-                          <Ionicons name="trash-outline" size={13} color={colors.error} />
-                        </TouchableOpacity>
-                      ) : (
-                        <>
-                          <TouchableOpacity onPress={() => { setTargetMuteAuthor(c.author); setShowMuteModal(true); }} style={feed.commentAction}>
-                            <Ionicons name="volume-mute-outline" size={13} color={colors.textSecondary} />
-                          </TouchableOpacity>
-                          <TouchableOpacity onPress={() => reportComment(item.id, c.id)} style={feed.commentAction}>
-                            <Ionicons name="flag-outline" size={12} color={colors.textSecondary} />
-                          </TouchableOpacity>
-                        </>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          {commentsHidden && visibleComments.length > 0 && (
-            <TouchableOpacity onPress={() => toggleComments(item.id)} style={{ marginTop: 6 }}>
-              <Text style={feed.showCommentsLink}>Show {visibleComments.length} comment{visibleComments.length !== 1 ? 's' : ''}</Text>
+          {visibleComments.length > 0 ? (
+            <TouchableOpacity onPress={() => setCommentingOn(item.id)} style={{ marginTop: 6 }}>
+              <Text style={feed.showCommentsLink}>View all {visibleComments.length} comment{visibleComments.length !== 1 ? 's' : ''}</Text>
             </TouchableOpacity>
-          )}
-
-          {/* Comment Composer */}
-          {commentingOn === item.id && (
-            <View style={feed.commentInput}>
-              <View style={[feed.avatarSm, { backgroundColor: '#F48FB1' }]}>
-                <Text style={feed.avatarSmText}>{(user?.id || 'S')[0].toUpperCase()}</Text>
-              </View>
-              <TextInput
-                value={commentText}
-                onChangeText={setCommentText}
-                placeholder="Add a kind comment..."
-                placeholderTextColor={colors.textSecondary}
-                style={feed.commentTextInput}
-                maxLength={500}
-              />
-              <TouchableOpacity onPress={() => addComment(item.id)}>
-                <Text style={feed.postCommentBtn}>Post</Text>
-              </TouchableOpacity>
-            </View>
+          ) : (
+            <TouchableOpacity onPress={() => setCommentingOn(item.id)} style={{ marginTop: 6 }}>
+              <Text style={feed.showCommentsLink}>Add a supportive comment...</Text>
+            </TouchableOpacity>
           )}
         </View>
       </View>
@@ -1176,10 +1275,27 @@ export default function StorySharingScreen({ navigation }) {
         onPost={handlePost}
         onOpenDrawing={() => setShowDrawingWorkspace(true)}
         attachedDrawing={attachedDrawing}
-        attachedImage={attachedImage}
+        attachedImages={attachedImages}
         onPickImage={handlePickImage}
-        onRemoveImage={() => setAttachedImage(null)}
+        onRemoveImage={(idx) => setAttachedImages(attachedImages.filter((_, i) => i !== idx))}
         onRemoveDrawing={() => { setAttachedDrawing(null); setDrawingPaths([]); }}
+      />
+
+      {/* Instagram-style Comments Sheet Modal */}
+      <CommentsModal
+        visible={commentingOn !== null}
+        onClose={() => setCommentingOn(null)}
+        storyId={commentingOn}
+        comments={stories.find(s => s.id === commentingOn)?.comments || []}
+        onAddComment={addComment}
+        commentText={commentText}
+        setCommentText={setCommentText}
+        user={user}
+        onDeleteComment={deleteComment}
+        reportComment={reportComment}
+        mutedUsers={mutedUsers}
+        setTargetMuteAuthor={setTargetMuteAuthor}
+        setShowMuteModal={setShowMuteModal}
       />
 
       {/* Dedicated Full-Screen Drawing Workspace */}

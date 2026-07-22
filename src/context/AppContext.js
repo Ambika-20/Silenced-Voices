@@ -22,6 +22,7 @@ export function AppProvider({ children }) {
   const [requests, setRequests] = useState(seedRequests);
   const [letters, setLetters] = useState([]);
   const [mutedUsers, setMutedUsers] = useState([]);
+  const [registeredUsers, setRegisteredUsers] = useState(['GentleRose42', 'SilentMoon7', 'BloomingWave23', 'SupportiveSister', 'SafeHaven']);
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function AppProvider({ children }) {
         if (Array.isArray(saved.requests)) setRequests(saved.requests);
         if (Array.isArray(saved.letters)) setLetters(saved.letters);
         if (Array.isArray(saved.mutedUsers)) setMutedUsers(saved.mutedUsers);
+        if (Array.isArray(saved.registeredUsers)) setRegisteredUsers(saved.registeredUsers);
       } catch {
         // A corrupted offline cache should never stop someone from entering the app.
       } finally {
@@ -46,8 +48,8 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!isHydrated) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ user, stories, requests, letters, mutedUsers })).catch(() => {});
-  }, [user, stories, requests, letters, mutedUsers, isHydrated]);
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ user, stories, requests, letters, mutedUsers, registeredUsers })).catch(() => {});
+  }, [user, stories, requests, letters, mutedUsers, registeredUsers, isHydrated]);
 
   const resetLocalDemoData = async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
@@ -56,13 +58,14 @@ export function AppProvider({ children }) {
     setRequests(seedRequests);
     setLetters([]);
     setMutedUsers([]);
+    setRegisteredUsers(['GentleRose42', 'SilentMoon7', 'BloomingWave23', 'SupportiveSister', 'SafeHaven']);
   };
 
   const value = useMemo(() => ({
     user, setUser, stories, setStories, requests, setRequests, letters, setLetters,
-    mutedUsers, setMutedUsers,
+    mutedUsers, setMutedUsers, registeredUsers, setRegisteredUsers,
     isHydrated, resetLocalDemoData,
-  }), [user, stories, requests, letters, mutedUsers, isHydrated]);
+  }), [user, stories, requests, letters, mutedUsers, registeredUsers, isHydrated]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

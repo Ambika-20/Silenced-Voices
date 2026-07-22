@@ -242,7 +242,7 @@ export default function LoginScreen({ navigation }) {
   const [isError, setIsError] = useState(false);
   const [verifying, setVerifying] = useState(false);
 
-  const { setUser } = useApp();
+  const { setUser, registeredUsers, setRegisteredUsers } = useApp();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(40)).current;
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -481,6 +481,7 @@ export default function LoginScreen({ navigation }) {
       pulseAnim.stopAnimation();
       setVerifying(false);
       const userId = generateId();
+      setRegisteredUsers([...registeredUsers, userId]);
       setUser({ id: userId, consentedAt: new Date().toISOString(), emotion });
       navigation.replace('Main', { userId });
     }, 1200);
@@ -488,12 +489,25 @@ export default function LoginScreen({ navigation }) {
 
   // ─── Login mode handler ────────────────────────────────────────────────────
   const handleLogin = () => {
-    if (!existingId.trim()) {
+    const trimmedId = existingId.trim();
+    if (!trimmedId) {
       showMessage('Missing ID', 'Please enter your anonymous ID to log in.', true);
       return;
     }
-    setUser({ id: existingId, consentedAt: new Date().toISOString() });
-    navigation.replace('Main', { userId: existingId });
+    
+    // Check against registered users
+    const userExists = registeredUsers.some(u => u.toLowerCase() === trimmedId.toLowerCase());
+    
+    if (!userExists) {
+      showMessage('Sister Not Found', "We couldn't find a sisterhood account with that name. Please join us to create a new one.", true);
+      return;
+    }
+
+    // Use the properly capitalized version from the registry
+    const correctId = registeredUsers.find(u => u.toLowerCase() === trimmedId.toLowerCase()) || trimmedId;
+    
+    setUser({ id: correctId, consentedAt: new Date().toISOString() });
+    navigation.replace('Main', { userId: correctId });
   };
 
   // ─── Render Step Content ───────────────────────────────────────────────────
@@ -604,7 +618,7 @@ export default function LoginScreen({ navigation }) {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.enterBtn, { flex: 0, paddingHorizontal: 30 }, !allAnswered && { opacity: 0.4 }]}
+              style={[styles.enterBtn, { flex: 0, paddingHorizontal: 30, borderRadius: 12 }, !allAnswered && { opacity: 0.4 }]}
               onPress={() => { if (allAnswered) handleStep1(); }}
             >
               <Text style={styles.enterBtnText}>Submit Answers</Text>
