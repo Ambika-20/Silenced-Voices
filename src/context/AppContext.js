@@ -5,9 +5,9 @@ const AppContext = createContext(null);
 const STORAGE_KEY = '@silenced_voices_demo_state_v1';
 
 const seedStories = [
-  { id: '1', author: 'GentleRose42', content: "Today I finally spoke up at work. It was terrifying, but my voice didn't break — and I felt the most whole I have in years.", likes: 47, liked: false, tag: 'Courage', comments: ['You are so brave.'], reported: false },
-  { id: '2', author: 'SilentMoon7', content: 'I miss my mother every single day. She always knew how to make the world feel lighter when it was too heavy to carry alone.', likes: 89, liked: false, tag: 'Grief', comments: ['Holding space for you.'], reported: false },
-  { id: '3', author: 'BloomingWave23', content: 'I used to think silence was weakness. Now I know it was protection. I was waiting for a safe place — and I found it here.', likes: 134, liked: false, tag: 'Healing', comments: ['Thank you for sharing this.'], reported: false },
+  { id: '1', author: 'GentleRose42', content: "Today I finally spoke up at work. It was terrifying, but my voice didn't break — and I felt the most whole I have in years.", likes: 47, liked: false, tag: 'Courage', comments: [{ id: 101, author: 'SupportiveSister', text: 'You are so brave.' }], reported: false },
+  { id: '2', author: 'SilentMoon7', content: 'I miss my mother every single day. She always knew how to make the world feel lighter when it was too heavy to carry alone.', likes: 89, liked: false, tag: 'Grief', comments: [{ id: 102, author: 'SafeHaven', text: 'Holding space for you.' }], reported: false },
+  { id: '3', author: 'BloomingWave23', content: 'I used to think silence was weakness. Now I know it was protection. I was waiting for a safe place — and I found it here.', likes: 134, liked: false, tag: 'Healing', comments: [{ id: 103, author: 'GentleRose42', text: 'Thank you for sharing this.' }], reported: false },
 ];
 
 const seedRequests = [
