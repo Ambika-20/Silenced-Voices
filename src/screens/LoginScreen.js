@@ -601,10 +601,15 @@ export default function LoginScreen({ navigation }) {
         </View>
 
         <View style={styles.qNav}>
-          {currentQ > 0 && (
+          {currentQ > 0 ? (
             <TouchableOpacity style={styles.qNavBtn} onPress={() => setCurrentQ(currentQ - 1)}>
               <Ionicons name="arrow-back" size={18} color={colors.textPrimary} />
               <Text style={styles.qNavBtnText}>Previous</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.qNavBtn} onPress={() => setStep(0)}>
+              <Ionicons name="arrow-back" size={18} color={colors.textPrimary} />
+              <Text style={styles.qNavBtnText}>Back</Text>
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }} />
@@ -618,10 +623,23 @@ export default function LoginScreen({ navigation }) {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.enterBtn, { flex: 0, paddingHorizontal: 30, borderRadius: 12 }, !allAnswered && { opacity: 0.4 }]}
+              style={[
+                styles.qNavBtn, 
+                styles.qNavBtnNext, 
+                { 
+                  width: 210, 
+                  height: 70, 
+                  borderRadius: 12, 
+                  justifyContent: 'center', 
+                  alignItems: 'center',
+                  paddingVertical: 0,
+                  paddingHorizontal: 0,
+                }, 
+                !allAnswered && { opacity: 0.4 }
+              ]}
               onPress={() => { if (allAnswered) handleStep1(); }}
             >
-              <Text style={styles.enterBtnText}>Submit Answers</Text>
+              <Text style={[styles.qNavBtnNextText, { fontSize: 16, marginRight: 0 }]} numberOfLines={1}>Submit Answer</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -694,6 +712,15 @@ export default function LoginScreen({ navigation }) {
           </View>
         )}
       </View>
+      {!recording && !voiceAnalyzing && !voiceResult && (
+        <TouchableOpacity 
+          style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24, alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#F5F5F5', borderRadius: 20 }} 
+          onPress={() => setStep(1)}
+        >
+          <Ionicons name="arrow-back" size={16} color={colors.textPrimary} />
+          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textPrimary, marginLeft: 6 }}>Back to Questions</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 

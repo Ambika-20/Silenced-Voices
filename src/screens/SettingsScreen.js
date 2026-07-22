@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 
 export default function SettingsScreen({ navigation }) {
-  const { mutedUsers, setMutedUsers, resetLocalDemoData } = useApp();
+  const { mutedUsers, setMutedUsers, setUser } = useApp();
 
   const unmuteUser = (userId) => {
     setMutedUsers(mutedUsers.filter(id => id !== userId));
@@ -18,7 +18,7 @@ export default function SettingsScreen({ navigation }) {
   const handleLogout = async () => {
     try {
       await AsyncStorage.removeItem('@silenced_voices_nav_state_v2');
-      await resetLocalDemoData();
+      setUser(null);
       navigation.reset({
         index: 0,
         routes: [{ name: 'Login' }],
