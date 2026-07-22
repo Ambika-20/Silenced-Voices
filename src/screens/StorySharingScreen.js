@@ -43,18 +43,99 @@ const STORY_TAGS = ['Healing', 'Courage', 'Grief', 'Anger', 'Hope', 'Love'];
 // Comments MUST be supportive, respectful, and encouraging.
 // Personal attacks, toxic insults, bullying, and harassment are blocked in comments.
 const TOXIC_COMMENT_WORDS = [
+  // Profanity & Insults
   'bitch', 'whore', 'slut', 'fat', 'ugly', 'idiot', 'stupid', 'bastard', 'asshole',
-  'cunt', 'pussy', 'dick', 'fuck you', 'shut up', 'loser', 'nasty', 'scum', 'trash',
-  'disgusting', 'creep', 'fake', 'liar', 'worthless', 'kill yourself', 'go die', 'fool'
+  'cunt', 'pussy', 'dick', 'fuck', 'fuckyou', 'shut up', 'shutup', 'loser', 'nasty',
+  'scum', 'trash', 'disgusting', 'creep', 'fake', 'liar', 'worthless', 'fool', 'dumb',
+  'moron', 'retard', 'bitchy', 'slutty', 'pig', 'cow', 'bitchass', 'douche', 'jackass',
+  'prick', 'twat', 'hoe', 'skank', 'tramp', 'dipshit', 'shithead', 'bullshit',
+
+  // Death Threats & Self-Harm Encouragement
+  'kill yourself', 'killyourself', 'go die', 'godie', 'deserve to die', 'deservetodie',
+  'hope you die', 'hopeyoudie', 'die please', 'dieplease', 'kill u', 'killu', 'kill yrself',
+  'kys', 'k.y.s', 'hang yourself', 'hangyourself', 'u deserve to die', 'you deserve to die',
+  'end your life', 'endyourlife', 'drink bleach', 'drinkbleach', 'shoot yourself',
+  'cut yourself', 'jump off', 'slit your', 'choke on', 'rot in hell', 'burn in hell',
+  'go to hell', 'die alone', 'no one loves you', 'nobody loves you', 'do us all a favor',
+
+  // Hate, Aggression & Harassment
+  'wtf', 'w.t.f', 'hate you', 'hate u', 'i hate you', 'get lost', 'nobody cares',
+  'no one cares', 'who asked', 'cry about it', 'stfu', 's.t.f.u', 'gtfo', 'g.t.f.o',
+  'u r ugly', 'you are ugly', 'u r fat', 'you are fat', 'disgusting human', 'attention seeker',
+  'clown', 'freak', 'weirdo', 'psycho', 'crazy bitch', 'dramaqueen', 'drama queen',
+  'stop whining', 'stop crying', 'grow up', 'fake story', 'fake post', 'liar',
+
+  // Sexual Harassment & Inappropriate Remarks
+  'send nudes', 'send pic', 'show bobs', 'show vagene', 'horny', 'sexy', 'boobs',
+  'tits', 'butt', 'ass', 'strip', 'nude', 'naked', 'touch yourself', 'suck my',
+
+  // Leetspeak & Evasion Variations
+  'fck', 'fuk', 'f*ck', 'b!tch', 'b1tch', 'sh!t', 'sh1t', 'c*nt', 'sl*t', 'wh*re',
+  'k1ll', 'd!e', 'di3', 'd3ath', 'stf*u', 'wt*f', 'a$$hole', 'a$$', 'b.i.t.c.h'
 ];
 
 const isCommentToxic = (text) => {
   if (!text) return false;
+  
+  // Normalized lowercase text without special chars/spaces for obfuscated phrase matching
   const lower = text.toLowerCase();
-  return TOXIC_COMMENT_WORDS.some(w => {
-    const regex = new RegExp(`\\b${w}\\b`, 'i');
-    return regex.test(lower) || lower.includes(w);
+  const stripped = lower.replace(/[^a-z0-9]/g, ''); 
+  const lowerCleanWords = lower.replace(/[^a-z0-9\s]/g, ' ');
+
+  // 1. Direct matching of dataset entries against raw, cleaned, and stripped text
+  const matched = TOXIC_COMMENT_WORDS.some(w => {
+    const cleanW = w.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return lower.includes(w) || lowerCleanWords.includes(w) || stripped.includes(cleanW);
   });
+  if (matched) return true;
+
+  // 2. Pattern: Leetspeak / Symbol Evasion (e.g. k.i.l.l, f.u.c.k, d-i-e)
+  const leetSubstituted = lower
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/4/g, 'a')
+    .replace(/5/g, 's')
+    .replace(/7/g, 't')
+    .replace(/@/g, 'a')
+    .replace(/\$/g, 's')
+    .replace(/!/g, 'i')
+    .replace(/[^a-z]/g, '');
+
+  if (TOXIC_COMMENT_WORDS.some(w => {
+    const cleanW = w.toLowerCase().replace(/[^a-z]/g, '');
+    return cleanW.length > 2 && leetSubstituted.includes(cleanW);
+  })) {
+    return true;
+  }
+
+  // 3. Pattern: Death / Self-Harm Threats Contextual Rules
+  const harmVerbs = /(kill|die|suicide|hang|harm|end|choke|bleed|drown|shoot|slit|burn|rot)/i;
+  const targetPronouns = /(you|u|ur|your|yrself|yourself|life)/i;
+  const maliciousIntents = /(deserve|hope|should|will|go|better|please|must)/i;
+  
+  if (harmVerbs.test(lower) && targetPronouns.test(lower)) {
+    if (maliciousIntents.test(lower) || lower.includes('kys') || lower.includes('die')) {
+      return true;
+    }
+  }
+
+  // 4. Pattern: Targeted Harassment & Invalidating Abuse
+  const harassmentPatterns = [
+    /nobody\s+(likes|loves|cares|wants)\s+(you|u)/i,
+    /no\s+one\s+(likes|loves|cares|wants)\s+(you|u)/i,
+    /do\s+(us|everyone)\s+a\s+favo(r|ur)/i,
+    /you\s+should\s+(just\s+)?(die|leave|disappear)/i,
+    /u\s+should\s+(just\s+)?(die|leave|disappear)/i,
+    /attention\s+seek(er|ing)/i,
+    /fake\s+(story|post|account|person)/i
+  ];
+
+  if (harassmentPatterns.some(pattern => pattern.test(lower))) {
+    return true;
+  }
+
+  return false;
 };
 
 // ─── Palette & Tools ──────────────────────────────────────────────────────────

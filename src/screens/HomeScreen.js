@@ -59,6 +59,17 @@ export default function HomeScreen({ route, navigation }) {
     { screen: 'LoveFromSisters', title: 'Love From Sisters', desc: 'A mutual aid letterbox — give and receive love.', icon: 'gift-outline', bg: '#C5A8C8', light: true },
   ];
 
+  const handleBack = () => {
+    if (Platform.OS === 'web' && window.history && window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Floating decorations */}
@@ -78,9 +89,17 @@ export default function HomeScreen({ route, navigation }) {
         {/* Header */}
         <Animated.View style={[styles.headerSection, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
           <View style={styles.headerTop}>
-            <View>
-              <Text style={styles.welcomeText}>Welcome back,</Text>
-              <Text style={styles.userId}>{userId} 🌸</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity
+                style={styles.emergencyBtn}
+                onPress={handleBack}
+              >
+                <Ionicons name="arrow-back" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+              <View>
+                <Text style={styles.welcomeText}>Welcome back,</Text>
+                <Text style={styles.userId}>{userId} 🌸</Text>
+              </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <TouchableOpacity
